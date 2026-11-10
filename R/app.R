@@ -289,11 +289,11 @@ server = function(input, output, session) {
   output$assay_choice = renderUI({
     fluidRow(
       column(3,
-        selectInput("assay_choice", tags$span("Select Assay", tags$span(icon(
+        selectInput("assay_choice", tags$span("Select Panel", tags$span(icon(
           name = "question-circle",
         )
         ) |>
-          add_prompt(message = "Select assay used to develop genotypes", position = "right")
+          add_prompt(message = "Select panel used to develop genotypes", position = "right")
         ), c("Kintelligence", "Custom"))
       )
     )
@@ -912,13 +912,17 @@ server = function(input, output, session) {
       } else {
         snp_positions = mixder::kintelligence_snp_positions
       }
-      dynamicat = ifelse(input$assay_choice == "Kintelligence", input$dynamicAT, input$dynamicAT_c)
-      staticat = ifelse(input$assay_choice == "Kintelligence", input$staticAT, input$staticAT_c)
-      min_snps = ifelse(input$assay_choice == "Kintelligence", input$minimum_snps, input$minimum_snps_c)
-      if (method == "Create GEDmatch PRO Report") {
-        A1_thresh = ifelse(input$assay_choice == "Kintelligence", input$A1_threshold, input$A1_threshold_c)
-        A2_thresh = ifelse(input$assay_choice == "Kintelligence", input$A2_threshold, input$A2_threshold_c)
-        mincontprob = ifelse(input$assay_choice == "Kintelligence", input$min_cont_prob, input$min_cont_prob_c)
+      if (isTruthy(input$run_mixdeconv)) {
+        dynamicat = ifelse(input$assay_choice == "Kintelligence", input$dynamicAT, input$dynamicAT_c)
+        staticat = ifelse(input$assay_choice == "Kintelligence", input$staticAT, input$staticAT_c)
+        min_snps = ifelse(input$assay_choice == "Kintelligence", input$minimum_snps, input$minimum_snps_c)
+        if (method == "Create GEDmatch PRO Report") {
+          A1_thresh = ifelse(!isTruthy(input$run_mixdeconv), NULL, ifelse(input$assay_choice == "Kintelligence", input$A1_threshold, input$A1_threshold_c))
+          A2_thresh = ifelse(!isTruthy(input$run_mixdeconv), NULL, ifelse(input$assay_choice == "Kintelligence", input$A2_threshold, input$A2_threshold_c))
+          mincontprob = ifelse(!isTruthy(input$run_mixdeconv), NULL, ifelse(input$assay_choice == "Kintelligence", input$min_cont_prob, input$min_cont_prob_c))
+        }
+      } else {
+        dynamicat = staticat = min_snps = A1_thresh = A2_thresh = mincontprob = NULL
       }
       out_path = glue("{kin_inpath()}/snp_sets/{input$output}/")
       if (isTruthy(samplefile()$datapath)) {
