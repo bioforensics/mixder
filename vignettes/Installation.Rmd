@@ -14,7 +14,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-For any installation, EuroForMix must be installed first. Please follow the instructions from the [EuroForMix GitHub page](https://github.com/oyvble/euroformix/).  EuroForMix version 4.2.3 and earlier have been tested and are compatible with MixDeR. If using a newer version, please be aware it has not been tested and errors may occur!  
+For any installation, EuroForMix/EFMmps must be installed first. Please follow the instructions from the [EuroForMix GitHub page](https://github.com/oyvble/euroformix/) or the [EFMmps GitHub page](https://github.com/oyvble/EFMmps).  EuroForMix version 4.2.5 and earlier, as well as EFMmps version 1.3.2 and earlier, have been tested and are compatible with MixDeR. If using a newer version, please be aware it has not been tested and errors may occur! Please contact the developers through the MixDeR GitHub page to report any problems/bugs!    
 
 If installing from GitHub:  
 The R package ```devtools``` is required to install from GitHub:
@@ -25,7 +25,7 @@ devtools::install_github("bioforensics/mixder")
 
 If installing from source, first install the following R packages:   
 ```
-install.packages(c("dplyr", "ggplot2", "glue", "prompter", "readxl", "rlang", "shiny", "shinyFiles", "shinyjs", "tibble", "tidyr"))
+install.packages(c("dplyr", "ggplot2", "glue", "kgp", "parallel", "plotly", "prompter", "readxl", "rlang", "rrapply", "shiny", "shinyFiles", "shinyjs", "tibble", "tidyr"))
 ```   
 
 To install MixDeR from source (i.e. the ```mixder_0.1.0.tar.gz``` file):   
