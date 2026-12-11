@@ -62,6 +62,11 @@ As mentioned above, a single sample ID can be specified instead of a sample mani
 run_mixder_report(sample = "Sample01", sample_reports="/path/to/sample_reports_dir/", output="output_dir_name")
 ```
 
+To use a custom SNP panel (not Kintelligence):
+```
+run_mixder_report(sample = "Sample01", sample_reports="/path/to/sample_reports_dir/", output="output_dir_name", assay = "custom", snp_pos = "/path/to/SNP_positions_file.txt")
+```
+
 To run a conditioned mixture deconvolution using the default settings and the 1000 Genomes Global allele frequency data, conditioning on both Ref1 and Ref2, use the following function:
 ```
 run_mixder_report(sample_manifest="/path/to/samplemanifest.csv", sample_reports="/path/to/sample_reports_dir/", output="output_dir_name", uncond=FALSE, cond=TRUE, refs=list("Ref1", "Ref2"), refpath="/path/to/references_dir/")

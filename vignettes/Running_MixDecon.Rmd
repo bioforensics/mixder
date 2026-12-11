@@ -14,33 +14,52 @@ knitr::opts_chunk$set(
 )
 ```
 
-Mixture deconvolution utilizes [EuroForMix (EFM)](https://github.com/oyvble/euroformix).  
+Mixture deconvolution utilizes [EuroForMix (EFM)](https://github.com/oyvble/euroformix) or [EFMmps](https://github.com/oyvble/EFMmps).  
 
-There are several options/settings to run EFM mixture deconvolution:   
+### Basic settings:  
 
-The type of mixture deconvolution analysis to perform (one or both can be selected at once):   
-- Unconditioned analysis  
-- Conditioned analysis   
+**Folder containing mixture data**:  
+- Kintelligence Sample Reports  
+- TSV file of mixture genotypes (see [Required Files](Required_Files.html) for correct format)  
 
-**Allele Frequency Data**: The user must choose which allele frequency data to use:   
-  - 1000 Genomes Phase 3 data  
-  - gnomAD v4 data  
-  - AFR 1000G data  
-  - AMR 1000G data  
-  - EAS 1000G data  
-  - EUR 1000G data  
-  - SAS 1000G data  
-The user may also upload a custom file. See ```Required Files``` page for more details about the format for uploading a custom AF file.  
-  
-**References to Condition on**: IF running a conditioned analysis, once the reference folder has been uploaded, this dropdown menu will auto-populate containing the reference sample IDs. The user must select which references to condition on. **As of now, MixDeR can only condition on a single reference sample**. However, multiple references can be selected for conditioning; the conditioned analyses will be run separately.  
+**How many sample(s) to run**:  
+- `Single Mixture` (and specifying the sample ID in the box)  
+- `Multiple Mixtures` and upload a sample manifest file  
 
-**Number of SNP Bins**: The number of SNP sets for each sample. The default is 10.  
+**The type of mixture deconvolution analysis to perform (one or both can be selected at once)**:   
+- `Unconditioned analysis`  
+- `Conditioned analysis`     
 
-**Static Analytical Threshold**: The minimum number of reads required for a SNP to be included (default = 10).  
+If the `Conditioned` analysis is selected, a folder containing reference genotypes must be selected. Please see the [Required Files](Required_Files.html) section for more information. Further, once reference genotypes are selected, a dropdown menu with **References to Condition on** will appear. The user must select which reference sample ID(s) to condition on. **As of now, MixDeR can only condition on a single reference sample**. However, multiple references can be selected for conditioning; the conditioned analyses will be run separately.  
 
-**Dynamic Analytical Threshold**: The percent of total SNP reads required for a SNP to. be included (default = 0.015 or 1.5%).  
-_A quick note on the ATs: both the static and dynamic ATs are applied and the one producing the higher AT will be used in the EFM software._    
+**The SNP panel used to generate genotypes**:  
+ - `Kintelligence`  
+ - `Custom`  
+ _Note: Selecting a custom panel will change the default settings for mixture deconvolution. Just for your awareness!_
+
+___
+
+### Mixture Deconvolution settings
+
+**Mixture Deconvolution Program**:  
+- `EFM`  
+- `EFMmps`  
+
+**Number of SNP Sets**: The number of SNP sets for each sample. The default is 10.  
+
+**Static Analytical Threshold**: The minimum number of reads required for a SNP to be included (default for Kintelligence = 10; default for custom = 1).  
+
+**Dynamic Analytical Threshold**: The percent of total SNP reads required for a SNP to. be included (default for kintelligence = 0.015 or 1.5%; default for custom = 0).  
+_A quick note on the ATs: both the static and dynamic ATs are applied and the one producing the higher AT will be used in the EFM/EFMmps software._    
 
 **Output Folder Name**: The name of the folder created within the folder containing the original SNP files to store the generated output for the entire workflow.   
 
 **Minimum Number of SNPs**: The minimum number of SNPs   
+
+___
+
+### Advanced Settings
+
+**Number of Threads**: Number of threads per EFM run. The default is to use all available threads; this is fine for running on a personal machine - if running on a server/cluster, please set the appropriate number of threads or risk total takeover! Also, please be mindful of the num of threads if utilizing parallelization (the below option).
+
+**Run Sets in Parallel**: Checking this box will allow all designated SNP sets to run through EFM in parallel (i.e. at the same time). This will significantly speed up analysis time but beware of the number of available cores! EFM/EFMmps will attempt to use as many cores as sets (i.e. 10 sets=10 cores, 100 sets=100 cores). Also please be aware of how many threads have been specified- this is PER EFM run, therefore, if running in parallel, the threads will be per set. 10 sets with 10 threads each = 100 threads.

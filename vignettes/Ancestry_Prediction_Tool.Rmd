@@ -31,13 +31,20 @@ MixDeR calculates the Euclidean distance from the centroid of each superpopulati
 MixDeR does not make its own ancestry determination, but provides the data and plots for the user to make the determination themselves. Analyzing samples of known ancestry is pertinent to understanding the strengths and weakness of the method and the developers strongly encourage users to perform validation studies before making any ancestry predictions.  
 
 ## Running the Ancestry Prediction tool
-When first launching the Shiny app, the ancestry prediction tool first appears. This tool can be skipped by checking the ```Skip Ancestry Prediction Step``` box.    
 
-The user must select whether they want to use the ```Superpopulation groups``` (AFR, AMR, EAS, EUR, and SAS) and/or the ``subpopulation groups`` (e.g. Toscani in Italy, Esan in Nigeria, etc.). If both are selected, PCA plots (coloring by either superpopulation or subpopulation) and centroid calculations are performed for both.  
+When first launching the Shiny app, the ```Ancestry Prediction``` tab is the leftmost tab. 
 
-The ancestry prediction tool will first perform mixture deconvolution using the 1000 Genomes global allele frequency data and perform genotype filtering using the specified settings (allele 1/2 probability thresholds, # of SNP bins, the static/dynamic AT, minimum # of SNPs).  
-
-A conditioned and/or unconditioned deconvolution can be performed. A sample manifest and folder containing the mixture Sample Reports (as well the reference Sample Reports, if performing a conditioned deconvolution) are required. Please see the section entitled “Running Mixture Deconvolution” for further information and guidance on these settings.  
+There are some settings specific for ancestry prediction:
 
 The user can select whether to use the only 94 ancestry SNPs or all autosomal SNPs for PCA (the deconvolution step is performed using all SNPs). While the 94 ancestry SNPs do a satisfactory job with good quality samples and is quite fast, using all SNPs provides better clustering but is significantly slower (several minutes per contributor). It is important the user weights the benefits vs. drawbacks of each set of SNPs to determine the best option for their data and system.  
 
+
+The user must select whether they want to use the ```Superpopulation groups``` (AFR, AMR, EAS, EUR, and SAS) and/or the ``subpopulation groups`` (e.g. Toscani in Italy, Esan in Nigeria, etc.). If both are selected, PCA plots (coloring by either superpopulation or subpopulation) and centroid calculations are performed for both.  
+
+While there are general settings also used in the default mixture deconvolution. Please see the [Running Mixture Deconvolution](Running_MixDecon.html) for further information and guidance on these settings.
+
+Similar to the default mixture deconvolution workflow, the user can run a ```Single Mixture``` (and specifying the sample ID in the box) or ```Multiple Mixtures``` and upload a sample manifest file.
+
+The ancestry prediction tool will first perform mixture deconvolution using the 1000 Genomes global allele frequency data and perform genotype filtering using the specified settings (allele 1/2 probability thresholds, # of SNP bins, the static/dynamic AT, minimum # of SNPs).  
+
+A conditioned and/or unconditioned deconvolution can be performed. 

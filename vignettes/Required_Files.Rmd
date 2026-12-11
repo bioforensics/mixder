@@ -14,8 +14,8 @@ knitr::opts_chunk$set(
 )
 ```
 
-1. **Mixture Kintelligence SNP profiles**  
-This can be in the form of the UAS Sample Report or a TSV file with the below format:
+1. **Mixture SNP genotypes**  
+This can be in the form of the UAS Sample Report (if using Kintelligence data) or a TSV file with the below format (for either Kintelligence data or a custom SNP panel:
 
 ```{r table1, echo=FALSE, message=FALSE, warnings=FALSE, results='asis'}
 tabl = "
@@ -32,13 +32,13 @@ The files should be tab delimited and should be named as a `.tsv` file, such as:
 
 If using the Shiny app, you must specify the folder containing these SNP files. Multiple samples (with multiple files each) can be in the same folder. Additional files may be present in the folder and will be ignored by MixDeR.  
 
-MixDeR will divide the entire Kintelligence dataset into more manageable sets (organized by total SNP read depth) to run through EFM (ideal for best performance). The user may specify how many sets the program will use (see below); the default is 10 sets. The user must then specify how many sets are provided so MixDeR knows how many files to process per sample.  
+MixDeR will divide the entire SNP dataset into more manageable sets (organized by total SNP read depth) to run through EFM/EFMmps (ideal for best performance). The user may specify how many sets the program will use (see below); the default is 10 sets. The user must then specify how many sets are provided so MixDeR knows how many files to process per sample.  
 
 The default is for MixDeR to use previously-created SNP sets, if present in the specified input folder. If this option is unselected, MixDeR will create new SNP sets files, overwriting any previously made files.  
 
 2. **The sample manifest**  
 **NOTE** As of version 0.10, a single sample ID (along with a single replicate ID, if warranted), can be provided in place of a sample manifest by selecting the "Single Mixture" option.
-If "Multiple Mixtures" option is selected, a sample manifest is required. This file lists the Sample IDs of the files to run. The `SampleID` is extracted from the `Sample Name` field in the Sample Report. The columns names do not matter, just the order and both columns **must** be present even if no replicates are included. If a single sample is run, only the single ID needs to be in the first column, the second column should be left blank. If a second sample is to be run in replicate, the replicate ID should be listed in the second column.  
+If "Multiple Mixtures" option is selected, a sample manifest is required. This file lists the Sample IDs of the files to run. The `SampleID` is extracted from the filename of UAS Sample Report or TSV file. The columns names do not matter, just the order and both columns **must** be present even if no replicates are included. If a single sample is run, only the single ID needs to be in the first column, the second column should be left blank. If a second sample is to be run in replicate, the replicate ID should be listed in the second column.  
 ```{r table2, echo=FALSE, message=FALSE, warnings=FALSE, results='asis'}
 tabl = "
 | SampleID | ReplicateID  |
@@ -53,7 +53,7 @@ cat(tabl)
 
 **Allele frequency file**
 
-MixDeR provides global population allele frequencies for Kintelligence SNPs from either [1000 Genomes Phase 3 dataset](https://www.internationalgenome.org/home) or the [gnomAD v4 dataset](https://gnomad.broadinstitute.org/downloads#v4). However, it is ideal to use allele frequencies derived from the population that closely matches the contributor(s) of interest. Therefore, MixDeR provides the user the opportunity to upload a different allele frequency file. EuroForMix requires the below format for allele frequency files, for all SNPs with each SNP as its own column:  
+MixDeR provides global population allele frequencies for Kintelligence SNPs from either [1000 Genomes Phase 3 dataset](https://www.internationalgenome.org/home) or the [gnomAD v4 dataset](https://gnomad.broadinstitute.org/downloads#v4). However, it is ideal to use allele frequencies derived from the population that closely matches the contributor(s) of interest. MixDeR provides allele frequency data from each 1000 Genomes superpopulation (AFR, AMR, EAS, EUR, SAS). Finally, MixDeR provides the user the opportunity to upload a custom allele frequency file. This is required if using a custom SNP panel but also allowed for Kintelligence data. EFM/EFMmps requires the below format for allele frequency files, for all SNPs with each SNP as its own column:  
 ```{r table3, echo=FALSE, message=FALSE, warnings=FALSE, results='asis'}
 tabl = "
 | Allele | rs6690515  | rs424079 | rs2055204 |
@@ -80,6 +80,8 @@ cat(tabl)
 
 MixDeR provides the option to use the same allele frequency file for both the major and minor contributor or select different allele frequency files for the major and minor contributor. If two different frequency files are selected, MixDeR will run EFM twice, once using the allele frequency file for the major contributor (and extracting the inferred genotypes for the major contributor from those results) and once using the allele frequency file for the minor contributor (and extracting the inferred genotypes for the minor contributor from those results).
 
+_Note: If using a large (>100,000 SNPs) custom SNP panel, formatting the allele frequency data is very time consuming (think hours). If uploading AF data formatted as the above table for the first time, MixDeR will format it appropriately for EFM/EFMmps and save the R object as an `.rda` file (with the same filename) in the same folder as your uploaded file. In future runs, the user may then upload this `.rda` file and it will load the properly formatted AF data in seconds. This will significantly decrease run times for future analyses!_
+
 **Reference Genotypes**  
 
 If calculating validation metrics or performing a conditioned deconvolution, the reference genotypes are required.  
@@ -95,4 +97,19 @@ tabl = "
 cat(tabl)
 ```
 The user must provide the folder containing either the Sample Reports or the CSV reference file.  
-NOTE: MixDeR first searches for the CSV file in the provided folder. If there are additional wanted references not contained in this file, please remove the CSV file and run MixDeR again. MixDeR creates the CSV file containing genotypes from the Sample Reports within the provided folder.  
+NOTE: MixDeR first searches for the CSV file in the provided folder. If there are additional wanted references not contained in this file, please remove the CSV file and run MixDeR again. MixDeR creates the CSV file containing genotypes from the Sample Reports within the provided folder.
+
+_Note: Similar to the allele frequency data, if using a large (>100,000 SNPs) custom SNP panel, formatting the reference data is very time consuming (think hours). If uploading reference data formatted as the above table for the first time, MixDeR will format it appropriately for EFM/EFMmps and save the R object as `EFM_references.rda` in the same folder as your uploaded file. In future runs, the user may then specify this folder containing `EFM_references.rda` file and it will load in seconds (MixDeR looks for this `EFM_referencs.rda` file first within the specified reference folder). This will significantly decrease run times for future analyses!_
+
+**SNP Positions**
+
+If using a custom SNP panel, a file containing the SNP rsIDs, chromosome and position (in GRCh37) must be provided in the following format:
+```{r table6, echo=FALSE, message=FALSE, warnings=FALSE, results='asis'}
+tabl = "
+| rsID | Chr    | Pos |
+|:-----------:|:---------:|:--------:|
+| rs548049170    |1 | 69869        |
+| rs299689    |1 | 8352398        |
+"
+cat(tabl)
+```
