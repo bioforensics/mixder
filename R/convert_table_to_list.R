@@ -15,34 +15,64 @@
 #' @returns list of table
 #' @export
 #'
-#' @importFrom data.table fread
-#' @import rrapply
+#' @import data.table
 #'
 convert_table_to_list = function(table) {
-  #table=data.frame(fread(input, header=T))
-  outL=rrapply(table[,c(1:4)], how="unmelt")
-  nestedlist = lapply(split(table, table$Sample.Name, drop = TRUE),
-                      function(x) c(split(x, x[["Marker"]], drop = TRUE)))
-  colname = colnames(table) #colnames in file
-  lind = grep("marker",tolower(colname),fixed=TRUE) #locus col-ind
-  A_ind = grep("allele",tolower(colname),fixed=TRUE) #allele col-ind
-  H_ind = grep("height",tolower(colname),fixed=TRUE) #height col-ind
-  if(length(lind)==0) lind = grep("loc",tolower(colname),fixed=TRUE) #try another name
-  sind = grep("sample",tolower(colname),fixed=TRUE) #sample col-ind
-  if(length(sind)>1)  sind = sind[grep("name",tolower(colname[sind]),fixed=TRUE)] #use only sample name
-  samplenames = unique(as.character(table[,sind])) #sample names
-  outL = list() #Init outList (insert non-empty characters):
-  for(samplename in samplenames) { #for each sample in matrix
-    filt_table=subset(table, table[,sind]==samplename)
-    locs = unique(toupper(filt_table[,lind])) #locus names: Use uniques and Convert to upper case
-    for(loc in locs) { #for each locus
-      loc_lower=ifelse(loc=="N29INSA", "N29insA", ifelse(loc=="RS201326893_Y152OCH", "rs201326893_Y152OCH", tolower(loc)))
-      #if (length(A_ind) == 2) {
-      outL[[samplename]][[loc]]$adata = c(nestedlist[[samplename]][[loc_lower]][[A_ind[[1]]]], nestedlist[[samplename]][[loc_lower]][[A_ind[[2]]]])
-      if(length(H_ind)>0) {
-        outL[[samplename]][[loc]]$hdata = c(nestedlist[[samplename]][[loc_lower]][[H_ind[[1]]]], nestedlist[[samplename]][[loc_lower]][[H_ind[[2]]]])
-      }
-    }
+  data.table::setDT(table)
+  colname = colnames(table)
+
+  lind = grep("marker", tolower(colname), fixed=TRUE)
+  if(length(lind) == 0) lind = grep("loc", tolower(colname), fixed=TRUE)
+
+  sind = grep("sample", tolower(colname), fixed=TRUE)
+  if(length(sind) > 1) sind = sind[grep("name", tolower(colname[sind]), fixed=TRUE)]
+
+  A_ind = grep("allele", tolower(colname), fixed=TRUE)
+  H_ind = grep("height", tolower(colname), fixed=TRUE)
+
+  sample_col = colname[sind]
+  marker_col = colname[lind]
+  allele_cols = colname[A_ind]
+  height_cols = colname[H_ind]
+
+  working_dt = data.table::copy(table[, c(sample_col, marker_col, allele_cols, height_cols), with = FALSE])
+  data.table::setnames(working_dt, c("Sample", "Marker", allele_cols, height_cols))
+
+  working_dt[, Marker := toupper(Marker)]
+  working_dt[Marker == "N29INSA", Marker := "N29insA"]
+  working_dt[Marker == "RS201326893_Y152OCH", Marker := "rs201326893_Y152OCH"]
+
+  melted_alleles = data.table::melt(working_dt,
+                                    id.vars = c("Sample", "Marker"),
+                                    measure.vars = allele_cols,
+                                    value.name = "adata")
+
+  if (length(height_cols) > 0) {
+    melted_heights = data.table::melt(working_dt,
+                                      id.vars = c("Sample", "Marker"),
+                                      measure.vars = height_cols,
+                                      value.name = "hdata")
+
+    aggregated = melted_alleles[, .(adata = list(adata)), by = .(Sample, Marker)]
+    height_agg = melted_heights[, .(hdata = list(hdata)), by = .(Sample, Marker)]
+    aggregated[height_agg, hdata := i.hdata, on = .(Sample, Marker)]
+  } else {
+    aggregated = melted_alleles[, .(adata = list(adata)), by = .(Sample, Marker)]
   }
+
+  outL = split(aggregated, by = "Sample", keep.by = FALSE)
+  outL = lapply(outL, function(sample_dt) {
+    split(sample_dt, by = "Marker", keep.by = FALSE)
+  })
+
+  outL = lapply(outL, function(sample_list) {
+    lapply(sample_list, function(marker_dt) {
+      res = list(adata = marker_dt$adata[[1]])
+      if ("hdata" %in% names(marker_dt)) {
+        res$hdata = marker_dt$hdata[[1]]
+      }
+      return(res)
+    })
+  })
   return(outL)
 }

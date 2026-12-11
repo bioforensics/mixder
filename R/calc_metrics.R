@@ -17,6 +17,7 @@
 #' @param minimum_snps Minimum number of SNPs required
 #' @param filter_missing TRUE/FALSE to filter SNPs with missing allele 2 values
 #'
+#' @import data.table
 #' @importFrom rlang .data
 #'
 #' @return return row of metrics for specified thresholds
@@ -24,33 +25,36 @@
 #'
 calc_metrics = function(x, A1_thresh, A2_thresh, ref, minimum_snps, filter_missing) {
   . = NULL
+  data.table::setDT(x)
+  data.table::setDT(ref)
   if (filter_missing) {
-    x = subset(x, !(x$A2 == 99 & x$A2_Prob<A2_thresh))
+    x = x[!(A2==99 & A2_Prob < A2_thresh)]
   }
   if (A1_thresh == "Min") {
-    x_sort = x %>%
-      filter(.data$A1 != 99) %>%
-      arrange(desc(.data$A1_Prob)) %>%
-      .[c(1:minimum_snps),]
+    x_sort = x[A1 != 99][order(-A1_Prob)]
+    if (nrow(x_sort) > minimum_snps) {
+      x_sort = x_sort[1:minimum_snps]
+    }
   } else {
-    x_sort = x %>%
-      filter(.data$A1_Prob >= A1_thresh)
+    x_sort = x[A1_Prob >= as.numeric(A1_thresh)]
   }
-  x_sort$A2_real = ifelse(x_sort$A2_Prob<A2_thresh | x_sort$A2 == 99, x_sort$A1, x_sort$A2)
-  x_sort$geno = ifelse(x_sort$A1>x_sort$A2_real, paste0(x_sort$A1, x_sort$A2_real), paste0(x_sort$A2_real, x_sort$A1))
-  x_sort$het = ifelse(x_sort$A1==x_sort$A2_real, 0, 1)
-  ref$ref_geno = paste0(ref$A1_order,ref$A2_order)
-  merged_ref = merge(x_sort, ref, by.x="Locus", by.y="Marker", all.x=T)
+  if (nrow(x_sort) == 0) return(NULL)
+
+  x_sort[,A2_real := fcase(A2_Prob < A2_thresh | A2 == 99, A1, default = A2)]
+  x_sort[,geno := paste0(pmax(A1, A2_real), pmin(A1, A2_real))]
+  x_sort[,het := as.integer(A1 != A2_real)]
+  if (!"ref_geno" %in% names(ref)) {
+    ref[,ref_geno := paste0(A1_order, A2_order)]
+  }
+  merged_ref = merge(x_sort, ref, by.x="Locus", by.y="Marker", all.x = T)
   n_snps_total=nrow(x_sort)
   n_noref = sum(is.na(merged_ref$ref_geno))
-  matching_ref = subset(merged_ref, !is.na(merged_ref$ref_geno))
-  n_snps_tested = nrow(matching_ref)
-  n_correct = sum(matching_ref$geno==matching_ref$ref_geno)
-  n_het=sum(x_sort$het==1)
+  n_snps_tested = n_snps_total - n_noref
+
+  n_correct = sum(merged_ref$geno == merged_ref$ref_geno, na.rm=T)
+  n_het = sum(x_sort$het, na.rm=T)
   snp_row = data.frame(A1_Cutoff=A1_thresh, A2_Cutoff=A2_thresh, Total_SNPs=n_snps_total, N_noref=n_noref, SNPs_Tested=n_snps_tested, N_Geno_Correct=n_correct, Genotype_Accuracy=n_correct/n_snps_tested, Heterozygosity = n_het/n_snps_total)
-  #if (n_snps_total < minimum_snps) {
-  #  return(NULL)
-  #} else {
+
   return(snp_row)
   #}
 }

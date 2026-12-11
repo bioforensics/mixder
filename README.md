@@ -11,9 +11,10 @@ MixDeR (**Mix**ture **De**convolution in **R**) is a workflow (with a
 Shiny app) for performing mixture deconvolution of genotypes developed
 from either the ForenSeq Kintelligence assay or a custom SNP panel.
 MixDeR performs the deconvolution of two-contributor mixtures using
-[EuroForMix](https://github.com/oyvble/euroformix/), ultimately
-developing single source GEDmatch PRO/FamilyTreeDNA reports of the
-individual contributor genotypes.
+[EuroForMix](https://github.com/oyvble/euroformix/) or
+[EFMmps](https://github.com/oyvble/EFMmps), ultimately developing single
+source GEDmatch PRO/FamilyTreeDNA reports of the individual contributor
+genotypes.
 
 This method requires extensive validation of the settings. MixDeR
 provides the option of calculating various metrics for evaluating the
@@ -21,16 +22,16 @@ accuracy of the deduced SNP genotypes. This is extremely useful when
 determining settings, specifically the allele 1 probability threshold,
 the allele 2 probability threshold, and the minimum number of SNPs.
 
-*Note: MixDeR (and EFM) assume the mixture samples are composed of two
-contributors. MixDeR is able to identify and alert the user to samples
-that may be potentially either single source or consist of a mixture
-with a large mixture ratio (i.e. \> 1:100 ratio between contributors).
-In these scenarios, the user is warned to be cautious with the minor
-contributor inferred genotyping results.*
+*Note: MixDeR (and EFM/EFMmps) assume the mixture samples are composed
+of two contributors. MixDeR is able to identify and alert the user to
+samples that may be potentially either single source or consist of a
+mixture with a large mixture ratio (i.e. \> 1:100 ratio between
+contributors). In these scenarios, the user is warned to be cautious
+with the minor contributor inferred genotyping results.*
 
 MixDeR version 0.8 and later provides the option to perform ancestry
 prediction using principal component analysis (PCA). Additional
-information can be found below in the **Ancestry Prediction** section.
+information can be found in the **Ancestry Prediction** section.
 
 The MixDeR paper can be cited with the following:
 

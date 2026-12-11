@@ -86,7 +86,7 @@ run_indiv_efm_set = function(i, ids, snps_input, popFreq, refData, id, replicate
           uncond_results = EFMmps::calcMLE(2, samplesSNP, popFreqSNP, AT=attable[1], dynThresh=attable[2], BWS=FALSE, FWS=FALSE, DEG=FALSE, steptol=0.001, pC=0.01, lambda=0.05, fst=0.01, resttol=0, maxThreads=threads, SNPmodule=TRUE)
           uncond_finaltable = EFMmps::deconvolve(uncond_results)
           formatted_results = process_efmmps_list(uncond_finaltable)
-          write.table(formatted_results$al, glue("{write_path}/unconditioned/{id}_set{i}_uncond.tsv"), quote=F, row.names=F, sep="\t")
+          write.table(formatted_results$gt, glue("{write_path}/unconditioned/{id}_set{i}_uncond.tsv"), quote=F, row.names=F, sep="\t")
           write.table(formatted_results$gt, glue("{write_path}/unconditioned/{id}_set{i}_uncond_table3.tsv"), quote=F, row.names=F, sep="\t")
           break
         }

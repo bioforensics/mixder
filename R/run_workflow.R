@@ -98,7 +98,6 @@ run_workflow = function(date, id, replicate_id, twofreqs, popFreq, refData, refs
     dir.create(file.path(write_path, "GEDMatchPROReports/Metrics"), showWarnings = FALSE, recursive=TRUE)
   }
   if (isTruthy(unconditioned)) {
-
     efm_v = ifelse(software == "EFM", getNamespaceVersion("euroformix")[["version"]], getNamespaceVersion("EFMmps")[["version"]])
     if (compareVersion(efm_v, "4.0") == 1 | software == "EFMmps") {
       major_c = "C2"
@@ -116,7 +115,7 @@ run_workflow = function(date, id, replicate_id, twofreqs, popFreq, refData, refs
       write.table(efm_results_major[[2]], glue("{write_path}/{id}/unconditioned/{id}_major_mixture_ratios.tsv"), col.names=T, sep="\t", row.names=F, quote=F)
       write.table(uncond_table_minor, glue("{write_path}/{id}/unconditioned/{id}_efm_output_unconditioned_minor.tsv"), col.names=T, sep="\t", row.names=F, quote=F)
       write.table(efm_results_minor[[2]], glue("{write_path}/{id}/unconditioned/{id}_minor_mixture_ratios.tsv"), col.names=T, sep="\t", row.names=F, quote=F)
-    } else if (!isTruthy(method)) {
+    } else if (isTruthy(method)) {
       message("Skipping running EFM. Loading existing unconditioned data!<br/>")
       uncond_filename_major = glue("{write_path}/{id}/unconditioned/{id}_efm_output_unconditioned_major.tsv")
       uncond_filename_minor = glue("{write_path}/{id}/unconditioned/{id}_efm_output_unconditioned_minor.tsv")
