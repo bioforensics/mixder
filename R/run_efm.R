@@ -32,7 +32,7 @@
 #'
 #' @import parallel
 #'
-run_efm = function(date, popFreq, refData, id, replicate_id, inpath, out_path, attable, nsets, ancestry, assay, cond = NULL, uncond=TRUE, keep_bins=TRUE, software="EFM", threads=0, parallel=FALSE) {
+run_efm = function(date, popFreq, refData, id, replicate_id, inpath, out_path, attable, nsets, ancestry, assay, probability, cond = NULL, uncond=TRUE, keep_bins=TRUE, software="EFM", threads=0, parallel=FALSE) {
   if (ancestry) {
     new_path = glue("{out_path}/ancestry_prediction/")
   } else {
@@ -74,7 +74,11 @@ run_efm = function(date, popFreq, refData, id, replicate_id, inpath, out_path, a
   uncond_finaltable_all = data.frame()
   if (uncond) {
     for (i in 1:(nsets)) {
-      set_file = glue("{write_path}/unconditioned/{id}_set{i}_uncond.tsv")
+      if (probability == "Individual Allele Probability") {
+        set_file = glue("{write_path}/unconditioned/{id}_set{i}_uncond.tsv")
+      } else {
+        set_file = glue("{write_path}/unconditioned/{id}_set{i}_uncond_table3.tsv")
+      }
       if (file.exists(set_file)) {
         set_results = read.table(set_file, header=T, sep="\t")
         uncond_finaltable_all = rbind(uncond_finaltable_all, set_results)
@@ -91,7 +95,11 @@ run_efm = function(date, popFreq, refData, id, replicate_id, inpath, out_path, a
       cond_ratios = data.frame()
       cond_finaltable_all = data.frame()
       for (i in 1:nsets) {
-        set_file = glue("{write_path}/conditioned/cond_on_{cond_on}/unknown_cond_on_{cond_on}_set{i}.tsv")
+        if (probability == "Individual Allele Probability") {
+          set_file = glue("{write_path}/conditioned/cond_on_{cond_on}/unknown_cond_on_{cond_on}_set{i}.tsv")
+        } else {
+          set_file = glue("{write_path}/conditioned/cond_on_{cond_on}/unknown_cond_on_{cond_on}_set{i}_table3.tsv")
+        }
         if (file.exists(set_file)) {
           set_results = read.table(set_file, header=T, sep="\t")
           cond_finaltable_all = rbind(cond_finaltable_all, set_results)

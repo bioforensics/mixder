@@ -92,14 +92,20 @@ mixder = function() {
           hr(),
           strong("Mixture deconvolution parameters:"),
           conditionalPanel(condition = "input.run_mixdeconv == 1", uiOutput("sets_md")),
-          conditionalPanel(condition = "input.run_mixdeconv == 1 & input.assay_choice == 'Kintelligence'", uiOutput("ATs_md"), uiOutput("minsnps_md")),
-          conditionalPanel(condition = "input.run_mixdeconv == 1 & input.assay_choice == 'Custom'", uiOutput("ATs_c"), uiOutput("minsnps_custom")),
+          conditionalPanel(condition = "input.run_mixdeconv == 1 & input.assay_choice == 'Kintelligence'", uiOutput("ATs_md")),
+          conditionalPanel(condition = "input.run_mixdeconv == 1 & input.assay_choice == 'Custom'", uiOutput("ATs_c")),
+          conditionalPanel(condition = "input.assay_choice == 'Kintelligence'", uiOutput("minsnps_md")),
+          conditionalPanel(condition = "input.assay_choice == 'Custom'", uiOutput("minsnps_custom")),
           hr(),
           uiOutput("method"),
           hr(),
-          conditionalPanel(condition = "input.method == 'Calculate Metrics'", uiOutput("selector"), uiOutput("metrics_A1"), uiOutput("metrics_A2"), uiOutput("filter_missing")),
-          conditionalPanel(condition = "input.method == 'Create GEDmatch PRO Report' & input.assay_choice == 'Kintelligence'", uiOutput("allele_thresh_md"), uiOutput("filter_missing")),
-          conditionalPanel(condition = "input.method == 'Create GEDmatch PRO Report' & input.assay_choice == 'Custom'", uiOutput("allele_thresh_custom"), uiOutput("filter_missing")),
+          uiOutput("probability"),
+          conditionalPanel(condition = "input.method == 'Calculate Metrics' & input.probability == 'Individual Allele Probability'", uiOutput("selector")),
+          conditionalPanel(condition = "input.method == 'Calculate Metrics' & input.probability == 'Individual Allele Probability'", uiOutput("metrics_A1"), uiOutput("metrics_A2"), uiOutput("filter_missing")),
+          conditionalPanel(condition = "input.method == 'Calculate Metrics' & input.probability == 'Genotype Probability'", uiOutput("metrics_gt")),
+          conditionalPanel(condition = "input.method == 'Create GEDmatch PRO Report' & input.assay_choice == 'Kintelligence' & input.probability == 'Individual Allele Probability'", uiOutput("allele_thresh_md"), uiOutput("filter_missing")),
+          conditionalPanel(condition = "input.method == 'Create GEDmatch PRO Report' & input.assay_choice == 'Custom' & input.probability == 'Individual Allele Probability'", uiOutput("allele_thresh_custom"), uiOutput("filter_missing")),
+          conditionalPanel(condition = "input.method == 'Create GEDmatch PRO Report' & input.probability == 'Genotype Probability'", uiOutput("gt_prob_report")),
           hr(),
           uiOutput("output_md"),
         shinyjs::useShinyjs(),
@@ -312,6 +318,18 @@ server = function(input, output, session) {
   })
   output$assay_text = renderUI({
     textOutput("assay_file")
+  })
+  output$probability = renderUI({
+    fluidRow(
+      column(4,
+             selectInput("probability", tags$span("Select Type of Probability", tags$span(icon(
+               name = "question-circle",
+             )
+             ) |>
+               add_prompt(message = "Select the type of probability used to filter genotypes", position = "right")
+             ), c("Individual Allele Probability", "Genotype Probability"))
+      )
+    )
   })
   output$freq_GetFile = renderUI({
                 fluidRow(column(6,shinyFilesButton("freq_GetFile", "Select an Allele Frequency file" ,
@@ -575,6 +593,36 @@ server = function(input, output, session) {
     ) |>
       add_prompt(message = "This will remove a SNP if either of its alleles are missing.\nIf not checked, a SNP will be removed if allele 1 is missing\nor will report the SNP as homozygous for allele 1 if allele 2 is missing.", position = "right")
     ))
+  })
+  output$gt_prob_report = renderUI({
+    numericInput("gt_prob_report", tags$span("Genotype probability threshold for generating genotypes", tags$span(
+      icon(
+        name = "question-circle",
+      )
+    ) |>
+      add_prompt(message = "Genotype probability threshold used to generate genotypes for the final database report.", position = "right")
+    ), value=0, min = 0, max = 1)
+  })
+  output$metrics_gt = renderUI({
+    fluidRow(
+      column(5,
+             numericInput("gt_threshmin_metrics", tags$span("Minimum Genotype Probability Threshold", tags$span(
+               icon(
+                 name = "question-circle",
+               )
+             ) |>
+               add_prompt(message = "When calculating metrics, a range of genotype probability thresholds\ncan be used to calculate the metrics at each genotype probability thresholds.\nThis sets the minimum genotype probability threshold.\nThe threshold increases in increments of 0.01.", position = "right")
+             ), value=0, min = 0, max = 1)
+      ),
+      column(5,
+             numericInput("gt_threshmax_metrics", tags$span("Maximum Genotype Probability Threshold", tags$span(
+               icon(
+                 name = "question-circle",
+               )
+             ) |>
+               add_prompt(message = "When calculating metrics, a range of genotype probability thresholds\ncan be used to calculate the metrics at each genotype probability thresholds.\nThis sets the maximum genotype probability threshold.\nThe threshold increases in increments of 0.01.", position = "right")
+             ), value=1, min = 0, max = 1)
+      ))
   })
   output$metrics_A1 = renderUI({
     fluidRow(
@@ -874,7 +922,7 @@ server = function(input, output, session) {
         easyClose = TRUE,
         footer = modalButton("Dismiss")
       ))
-    } else if (input$assay_choice == "Custom" & ((!isTruthy(input$twofreq) & freqsingle != "Upload Custom") | (isTruthy(input$twofreq) & freqmaj != "Upload Custom" & freqmin != "Upload Custom"))) {
+    } else if (isTruthy(input$run_mixdeconv) & (input$assay_choice == "Custom" & ((!isTruthy(input$twofreq) & freqsingle != "Upload Custom") | (isTruthy(input$twofreq) & freqmaj != "Upload Custom" & freqmin != "Upload Custom")))) {
       showModal(modalDialog(
         title = "Incorrect allele frequency data",
         "Please upload custom allele frequency file!",
@@ -915,17 +963,35 @@ server = function(input, output, session) {
       if (input$run_mixdeconv) {
         dynamicat = ifelse(input$assay_choice == "Kintelligence", input$dynamicAT, input$dynamicAT_c)
         staticat = ifelse(input$assay_choice == "Kintelligence", input$staticAT, input$staticAT_c)
-        min_snps = ifelse(input$assay_choice == "Kintelligence", input$minimum_snps, input$minimum_snps_c)
       }
+      min_snps = ifelse(input$assay_choice == "Kintelligence", input$minimum_snps, input$minimum_snps_c)
       if (method == "Create GEDmatch PRO Report") {
-        A1_thresh = ifelse(input$assay_choice == "Kintelligence", input$A1_threshold, input$A1_threshold_c)
-        A2_thresh = ifelse(input$assay_choice == "Kintelligence", input$A2_threshold, input$A2_threshold_c)
-        mincontprob = ifelse(input$assay_choice == "Kintelligence", input$min_cont_prob, input$min_cont_prob_c)
+        if (input$probability == "Individual Allele Probability") {
+          mincontprob = ifelse(input$assay_choice == "Kintelligence", input$min_cont_prob, input$min_cont_prob_c)
+          A1_thresh = ifelse(input$assay_choice == "Kintelligence", input$A1_threshold, input$A1_threshold_c)
+          A2_thresh = ifelse(input$assay_choice == "Kintelligence", input$A2_threshold, input$A2_threshold_c)
+          gt_thresh = gt_min = NULL
+        } else {
+          A1_thresh = A2_thresh = gt_min = NULL
+          gt_thresh = input$gt_prob_report
+        }
+      } else if (method == "Calculate Metrics") {
+        if (input$probability == "Genotype Probability") {
+          A1_min = A1_max = A2_min = A2_max = NULL
+          gt_min = input$gt_threshmin_metrics
+          gt_max = input$gt_threshmax_metrics
+        } else {
+          A1_mix = input$A1_threshmin_metrics
+          A1_max = input$A1_threshmax_metrics
+          A2_min = input$A2_threshmin_metrics
+          A2_max = input$A2_threshmax_metrics
+          gt_min = gt_max = NULL
+        }
       }
       out_path = glue("{kin_inpath()}/snp_sets/{input$output}/")
       if (isTruthy(samplefile()$datapath)) {
         sample_list = suppressWarnings(euroformix::tableReader(samplefile()$datapath))
-        create_config(date, input$twofreqs, freq_both, freq_major, freq_minor, refs(), samplefile()$datapath, input$sampleid, input$replicateid, out_path, input$run_mixdeconv, input$algo, input$uncond, input$ref_selector, input$method, input$sets, kin_inpath(), dynamicat, staticat, min_snps, A1_thresh, A2_thresh, input$A1_threshmin_metrics, input$A1_threshmax_metrics, input$A2_threshmin_metrics, input$A2_threshmax_metrics, input$major_selector, input$minor_selector, input$filter_missing, FALSE, NULL, NULL, input$assay_choice, assay()$datapath)
+        create_config(date, input$twofreqs, freq_both, freq_major, freq_minor, refs(), samplefile()$datapath, input$sampleid, input$replicateid, out_path, input$run_mixdeconv, input$algo, input$uncond, input$ref_selector, input$method, input$sets, kin_inpath(), dynamicat, staticat, input$probability, gt_thresh, min_snps, A1_thresh, A2_thresh, A1_min, A1_max, A2_min, A2_max, gt_min, gt_max, input$major_selector, input$minor_selector, input$filter_missing, FALSE, NULL, NULL, input$assay_choice, assay()$datapath)
         withProgress(message = "Running Samples - Scroll down for output!", value = 0, {
           n = nrow(sample_list)
           for (row in 1:n) {
@@ -938,7 +1004,7 @@ server = function(input, output, session) {
             incProgress((row-1)/n, detail = glue("On Sample {row} of {n}"))
               withCallingHandlers({
                 shinyjs::html(id = "text", html = "")
-                run_workflow(date, id, replicate_id, input$twofreqs, popFreq, refData, refs(), out_path, input$run_mixdeconv, input$algo, input$uncond, input$ref_selector, input$method, input$sets, kin_inpath(),  dynamicat, staticat, min_snps, A1_thresh, A2_thresh, input$A1_threshmin_metrics, input$A1_threshmax_metrics, input$A2_threshmin_metrics, input$A2_threshmax_metrics, input$major_selector, input$minor_selector, mincontprob, input$keep_bins, input$filter_missing, FALSE, NULL, NULL, input$assay_choice, snp_positions, threads, input$parallel)
+                run_workflow(date, id, replicate_id, input$twofreqs, popFreq, refData, refs(), out_path, input$run_mixdeconv, input$algo, input$uncond, input$ref_selector, input$method, input$sets, kin_inpath(),  dynamicat, staticat, input$probability, gt_thresh, min_snps, A1_thresh, A2_thresh, A1_min, A1_max, A2_min, A2_max, gt_min, gt_max, input$major_selector, input$minor_selector, mincontprob, input$keep_bins, input$filter_missing, FALSE, NULL, NULL, input$assay_choice, snp_positions, threads, input$parallel)
               },
               message = function(m) {
                 shinyjs::html(id = "text", html = m$message, add = TRUE)
@@ -947,11 +1013,11 @@ server = function(input, output, session) {
         })
       } else if (isTruthy(input$sampleid)) {
         repid = ifelse(isTruthy(input$replicateid), input$replicateid, "")
-        create_config(date, input$twofreqs, freq_both, freq_major, freq_minor, refs(), samplefile()$datapath, input$sampleid, repid, out_path, input$run_mixdeconv, input$algo, input$uncond, input$ref_selector, input$method, input$sets, kin_inpath(),  dynamicat, staticat, min_snps, A1_thresh, A2_thresh, input$A1_threshmin_metrics, input$A1_threshmax_metrics, input$A2_threshmin_metrics, input$A2_threshmax_metrics, input$major_selector, input$minor_selector, input$filter_missing, FALSE, NULL, NULL, input$assay_choice, assay()$datapath)
+        create_config(date, input$twofreqs, freq_both, freq_major, freq_minor, refs(), samplefile()$datapath, input$sampleid, repid, out_path, input$run_mixdeconv, input$algo, input$uncond, input$ref_selector, input$method, input$sets, kin_inpath(),  dynamicat, staticat, input$probability, gt_thresh, min_snps, A1_thresh, A2_thresh, A1_min, A1_max, A2_min, A2_max, gt_min, gt_max, input$major_selector, input$minor_selector, input$filter_missing, FALSE, NULL, NULL, input$assay_choice, assay()$datapath)
         withProgress(message = "Running Sample - Scroll down for output!", value = 0, {
           withCallingHandlers({
             shinyjs::html(id = "text", html = "")
-            run_workflow(date, input$sampleid, repid, input$twofreqs, popFreq, refData, refs(), out_path, input$run_mixdeconv, input$algo, input$uncond, input$ref_selector, input$method, input$sets, kin_inpath(),  dynamicat, staticat, min_snps, A1_thresh, A2_thresh, input$A1_threshmin_metrics, input$A1_threshmax_metrics, input$A2_threshmin_metrics, input$A2_threshmax_metrics, input$major_selector, input$minor_selector, mincontprob, input$keep_bins, input$filter_missing, FALSE, NULL, NULL, input$assay_choice, snp_positions, threads, input$parallel)
+            run_workflow(date, input$sampleid, repid, input$twofreqs, popFreq, refData, refs(), out_path, input$run_mixdeconv, input$algo, input$uncond, input$ref_selector, input$method, input$sets, kin_inpath(),  dynamicat, staticat, input$probability, gt_thresh, min_snps, A1_thresh, A2_thresh, A1_min, A1_max, A2_min, A2_max, gt_min, gt_max, input$major_selector, input$minor_selector, mincontprob, input$keep_bins, input$filter_missing, FALSE, NULL, NULL, input$assay_choice, snp_positions, threads, input$parallel)
           },
           message = function(m) {
             shinyjs::html(id = "text", html = m$message, add = TRUE)

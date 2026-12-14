@@ -12,10 +12,13 @@ create_gedmatchpro_report(
   minimum_snps,
   A1,
   A2,
+  gt,
   A1min,
   A1max,
   A2min,
   A2max,
+  gtmin,
+  gtmax,
   minor_threshold,
   filter_missing,
   pos

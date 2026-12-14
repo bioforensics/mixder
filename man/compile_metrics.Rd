@@ -12,6 +12,8 @@ compile_metrics(
   A1max,
   A2min,
   A2max,
+  gtmin,
+  gtmax,
   filter_missing
 )
 }

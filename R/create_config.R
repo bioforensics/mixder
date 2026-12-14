@@ -48,7 +48,7 @@
 #'
 #' @export
 #'
-create_config = function(date, twofreqs, freq_all, freq_major, freq_minor, refs, sample_manifest, sample, replicate, out_path, run_mixdeconv, software, unconditioned, cond, method, sets, kinpath, dynamicAT, staticAT, minimum_snps, A1_threshold, A2_threshold, A1min, A1max, A2min, A2max, major, minor, filter_missing, runancestry, pcasnps, pcagroups, assay, pos){
+create_config = function(date, twofreqs, freq_all, freq_major, freq_minor, refs, sample_manifest, sample, replicate, out_path, run_mixdeconv, software, unconditioned, cond, method, sets, kinpath, dynamicAT, staticAT, probability, gt_thresh, minimum_snps, A1_threshold, A2_threshold, A1min, A1max, A2min, A2max, gtmin, gtmax, major, minor, filter_missing, runancestry, pcasnps, pcagroups, assay, pos){
   config = setNames(data.frame(matrix(ncol=2, nrow=0)), c("Setting", "Value"))
   config = rbind(config, data.frame(Setting="MixDeR Version:", Value=getNamespaceVersion("mixder")[["version"]]))
   config = rbind(config, data.frame(Setting="Mixture deconvolution software:", Value=software))
@@ -103,13 +103,21 @@ create_config = function(date, twofreqs, freq_all, freq_major, freq_minor, refs,
     config = rbind(config, data.frame(Setting="Method run post deconvolution:", Value="None"))
   } else {
     config = rbind(config, data.frame(Setting="Method run post deconvolution:", Value=method))
-    config = rbind(config, data.frame(Setting="Filtering SNPs if allele 2 is missing?", Value=filter_missing))
     if (method == "Create GEDmatch PRO Report"){
-      config = rbind(config, data.frame(Setting="Allele 1 probability threshold (for GEDmatch PRO reports or ancestry prediction):", Value=A1_threshold))
-      config = rbind(config, data.frame(Setting="Allele 2 probability threshold (for GEDmatch PRO reports or ancestry prediction):", Value=A2_threshold))
+      if (probability == "Individual Allele Probability") {
+        config = rbind(config, data.frame(Setting="Allele 1 probability threshold (for GEDmatch PRO reports or ancestry prediction):", Value=A1_threshold))
+        config = rbind(config, data.frame(Setting="Allele 2 probability threshold (for GEDmatch PRO reports or ancestry prediction):", Value=A2_threshold))
+        config = rbind(config, data.frame(Setting="Filtering SNPs if allele 2 is missing?", Value=filter_missing))
+      } else {
+        config = rbind(config, data.frame(Setting="Genotype probability threshold (for GEDmatch PRO reports):", Value=gt_thresh))
+      }
     } else if (method == "Calculate Metrics") {
-      config = rbind(config, data.frame(Setting="Allele 1 probability range for validation metric calculations:", Value=glue("{A1min}-{A1max}")))
-      config = rbind(config, data.frame(Setting="Allele 2 probability range for validation metric calculations:", Value=glue("{A2min}-{A2max}")))
+      if (probability == "Individual Allele Probability") {
+        config = rbind(config, data.frame(Setting="Allele 1 probability range for validation metric calculations:", Value=glue("{A1min}-{A1max}")))
+        config = rbind(config, data.frame(Setting="Allele 2 probability range for validation metric calculations:", Value=glue("{A2min}-{A2max}")))
+      } else {
+        config = rbind(config, data.frame(Setting="Genotype probability range for validation metric calculations:", Value=glue("{gtmin}-{gtmax}")))
+      }
       config = rbind(config, data.frame(Setting="Assumed major contributor:", Value=major))
       config = rbind(config, data.frame(Setting="Assumed minor contributor:", Value=minor))
     }

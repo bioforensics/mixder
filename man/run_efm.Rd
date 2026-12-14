@@ -16,6 +16,7 @@ run_efm(
   nsets,
   ancestry,
   assay,
+  probability,
   cond = NULL,
   uncond = TRUE,
   keep_bins = TRUE,
