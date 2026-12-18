@@ -22,19 +22,24 @@
 #'
 #' @return Data frame with filtered allele calls
 #' @export
-filter_alleles = function(all_files, contrib_status, minimum_snps, A1_threshold, A2_threshold, minor_threshold, filter_missing, pos) {
+filter_alleles = function(all_files, contrib_status, minimum_snps, A1_threshold, A2_threshold, gt, minor_threshold, filter_missing, pos) {
   . = NULL
-  if (isTruthy(filter_missing)) {
-    all_files = subset(all_files, !(all_files$A2 == 99 & all_files$A2_Prob<A2_threshold))
-  }
-  filt_df = all_files %>%
-    filter(.data$A1_Prob>=A1_threshold)
-  if (nrow(filt_df) < minimum_snps | (contrib_status=="minor" & isFALSE(minor_threshold))) {
-    message("Does not contain minimum number of SNPs above established thresholds or is the minor component. Will use SNP minimum.<br/>")
+  if (isTruthy(gt)) {
+    final_df = all_files %>%
+      filter(.data$GT_Prob >= gt)
+  } else {
+    if (isTruthy(filter_missing)) {
+      all_files = subset(all_files, !(all_files$A2 == 99 & all_files$A2_Prob<A2_threshold))
+    }
     filt_df = all_files %>%
-      arrange(desc(.data$A1_Prob)) %>%
-      .[c(1:minimum_snps),]
+      filter(.data$A1_Prob>=A1_threshold)
+    if (nrow(filt_df) < minimum_snps | (contrib_status=="minor" & isFALSE(minor_threshold))) {
+      message("Does not contain minimum number of SNPs above established thresholds or is the minor component. Will use SNP minimum.<br/>")
+      filt_df = all_files %>%
+        arrange(desc(.data$A1_Prob)) %>%
+        .[c(1:minimum_snps),]
+    }
+    final_df = assigned_A2(filt_df, A2_threshold, pos)
   }
-  final_df = assigned_A2(filt_df, A2_threshold, pos)
   return(final_df)
 }

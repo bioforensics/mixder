@@ -15,6 +15,7 @@ process_efm_files(
   A2max,
   gtmin,
   gtmax,
+  gt,
   metrics = TRUE,
   filter_missing = FALSE
 )

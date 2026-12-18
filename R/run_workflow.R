@@ -56,6 +56,7 @@
 #'@importFrom grDevices dev.off png
 #'@importFrom methods show
 run_workflow = function(date, id, replicate_id, twofreqs, popFreq, refData, refs, out_path, run_mixdeconv, software, unconditioned, cond, method, sets, kinpath, dynamicAT, staticAT, probability, gt_thresh, minimum_snps, A1_threshold, A2_threshold, A1min, A1max, A2min, A2max, gtmin, gtmax, major, minor, minor_threshold, keep_bins, filter_missing, runancestry, ancestrysnps, pcagroups, assay, positions, threads=0, parallel=FALSE) {
+  prob = ifelse(probability == "Genotype Probability", "genotype_prob", "allele_prob")
   if (replicate_id == "") {
     logfile = file(glue("{out_path}config_log_files/{date}/run_log_{id}_{date}.txt"), open = "wt")
   } else {
@@ -111,14 +112,14 @@ run_workflow = function(date, id, replicate_id, twofreqs, popFreq, refData, refs
         filter(.data$Locus != "")
       uncond_table_minor = data.frame(efm_results_minor[[1]]) %>%
         filter(.data$Locus != "")
-      write.table(uncond_table_major, glue("{write_path}/{id}/unconditioned/{id}_efm_output_unconditioned_major.tsv"), col.names=T, sep="\t", row.names=F, quote=F)
+      write.table(uncond_table_major, glue("{write_path}/{id}/unconditioned/{id}_efm_output_unconditioned_{prob}_major.tsv"), col.names=T, sep="\t", row.names=F, quote=F)
       write.table(efm_results_major[[2]], glue("{write_path}/{id}/unconditioned/{id}_major_mixture_ratios.tsv"), col.names=T, sep="\t", row.names=F, quote=F)
-      write.table(uncond_table_minor, glue("{write_path}/{id}/unconditioned/{id}_efm_output_unconditioned_minor.tsv"), col.names=T, sep="\t", row.names=F, quote=F)
+      write.table(uncond_table_minor, glue("{write_path}/{id}/unconditioned/{id}_efm_output_unconditioned_{prob}_minor.tsv"), col.names=T, sep="\t", row.names=F, quote=F)
       write.table(efm_results_minor[[2]], glue("{write_path}/{id}/unconditioned/{id}_minor_mixture_ratios.tsv"), col.names=T, sep="\t", row.names=F, quote=F)
     } else if (isTruthy(method)) {
       message("Skipping running EFM. Loading existing unconditioned data!<br/>")
-      uncond_filename_major = glue("{write_path}/{id}/unconditioned/{id}_efm_output_unconditioned_major.tsv")
-      uncond_filename_minor = glue("{write_path}/{id}/unconditioned/{id}_efm_output_unconditioned_minor.tsv")
+      uncond_filename_major = glue("{write_path}/{id}/unconditioned/{id}_efm_output_unconditioned_{prob}_major.tsv")
+      uncond_filename_minor = glue("{write_path}/{id}/unconditioned/{id}_efm_output_unconditioned_{prob}_minor.tsv")
       if (file.exists(uncond_filename_major)) {
         uncond_table_major = fread(uncond_filename_major, header=T, sep="\t")
       } else {
@@ -137,13 +138,13 @@ run_workflow = function(date, id, replicate_id, twofreqs, popFreq, refData, refs
       minor_report = create_gedmatchpro_report(write_path, uncond_table_minor, minor_c, "minor", minimum_snps, A1_threshold, A2_threshold, gt_thresh, A1min, A1max, A2min, A2max, gtmin, gtmax, minor_threshold, filter_missing, positions)
       if (method == "Create GEDmatch PRO Report") {
         write.table(major_report[[1]], glue("{write_path}/GEDMatchPROReports/{id}_uncond_major_{type}_GEDmatchPROReport.txt"), col.names=T, sep="\t", row.names=F, quote=F)
-        write.csv(major_report[[2]], glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_major_{type}_GEDmatchPROReport_Metrics.csv"), row.names=F, quote=F)
-        png(glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_major_{type}_GEDmatchPROReport_Allele1_Probabilities_Density_Plot.png"))
+        write.csv(major_report[[2]], glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_major_{type}_{prob}_GEDmatchPROReport_Metrics.csv"), row.names=F, quote=F)
+        write.table(minor_report[[1]], glue("{write_path}/GEDMatchPROReports/{id}_uncond_minor_{type}_GEDmatchPROReport.txt"), col.names=T, sep="\t", row.names=F, quote=F)
+        write.csv(minor_report[[2]], glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_minor_{type}_{prob}_GEDmatchPROReport_metrics.csv"), row.names=F, quote=F)
+        png(glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_major_{type}_GEDmatchPROReport_{prob}_Density_Plot.png"))
         show(major_report[[3]])
         dev.off()
-        write.table(minor_report[[1]], glue("{write_path}/GEDMatchPROReports/{id}_uncond_minor_{type}_GEDmatchPROReport.txt"), col.names=T, sep="\t", row.names=F, quote=F)
-        write.csv(minor_report[[2]], glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_minor_{type}_GEDmatchPROReport_metrics.csv"), row.names=F, quote=F)
-        png(glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_minor_{type}_GEDmatchPROReport_Allele1_Probabilities_Density_Plot.png"))
+        png(glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_minor_{type}_GEDmatchPROReport_{prob}_Density_Plot.png"))
         show(minor_report[[3]])
         dev.off()
       } else if (isTruthy(runancestry)) {
@@ -154,24 +155,24 @@ run_workflow = function(date, id, replicate_id, twofreqs, popFreq, refData, refs
       }
       major_report = create_gedmatchpro_report(write_path, uncond_table_major, major_c, "major", minimum_snps, A1_threshold, A2_threshold, gt_thresh, A1min, A1max, A2min, A2max, gtmin, gtmax, minor_threshold, filter_missing, positions)
       write.table(major_report[[1]], glue("{write_path}/GEDMatchPROReports/{id}_uncond_major_{type}_GEDmatchPROReport.txt"), col.names=T, sep="\t", row.names=F, quote=F)
-      write.csv(major_report[[2]], glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_major_{type}_GEDmatchPROReport_Metrics.csv"), row.names=F, quote=F)
-      png(glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_major_{type}_GEDmatchPROReport_Allele1_Probabilities_Density_Plot.png"))
+      write.csv(major_report[[2]], glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_major_{type}_{prob}_GEDmatchPROReport_Metrics.csv"), row.names=F, quote=F)
+      write.table(minor_report[[1]], glue("{write_path}/GEDMatchPROReports/{id}_uncond_minor_{type}_GEDmatchPROReport.txt"), col.names=T, sep="\t", row.names=F, quote=F)
+      write.csv(minor_report[[2]], glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_minor_{type}_{prob}_GEDmatchPROReport_metrics.csv"), row.names=F, quote=F)
+      png(glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_major_{type}_GEDmatchPROReport_{prob}_Density_Plot.png"))
       show(major_report[[3]])
       dev.off()
       message("Creating GEDmatch PRO report for minor contributor in unconditioned analysis.<br/>")
       minor_report = create_gedmatchpro_report(write_path, uncond_table_minor, minor_c, "minor", minimum_snps, A1_threshold, A2_threshold, gt_thresh, A1min, A1max, A2min, A2max, gtmin, gtmax, minor_threshold, filter_missing, positions)
-      write.table(minor_report[[1]], glue("{write_path}/GEDMatchPROReports/{id}_uncond_minor_{type}_GEDmatchPROReport.txt"), col.names=T, sep="\t", row.names=F, quote=F)
-      write.csv(minor_report[[2]], glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_minor_{type}_GEDmatchPROReport_metrics.csv"), row.names=F, quote=F)
-      png(glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_minor_{type}_GEDmatchPROReport_Allele1_Probabilities_Density_Plot.png"))
+      png(glue("{write_path}/GEDMatchPROReports/Metrics/{id}_uncond_minor_{type}_GEDmatchPROReport_{prob}_Density_Plot.png"))
       show(minor_report[[3]])
       dev.off()
     } else if (method == "Calculate Metrics") {
       major_ref = format_ref(major, refs)
       major_tables = suppressWarnings(process_efm_files(uncond_table_major, major_c, major_ref, minimum_snps, A1min, A1max, A2min, A2max, gtmin, gtmax, metrics=TRUE, filter_missing))
-      write_tables(major_tables, glue("{write_path}/{id}/unconditioned/{major}"), minimum_snps)
+      write_tables(major_tables, glue("{write_path}/{id}/unconditioned/{major}_{prob}"), minimum_snps)
       minor_ref = format_ref(minor, refs)
       minor_tables = suppressWarnings(process_efm_files(uncond_table_minor, minor_c, minor_ref, minimum_snps, A1min, A1max, A2min, A2max, gtmin, gtmax, metrics=TRUE, filter_missing))
-      write_tables(minor_tables, glue("{write_path}/{id}/unconditioned/{minor}"), minimum_snps)
+      write_tables(minor_tables, glue("{write_path}/{id}/unconditioned/{minor}_{prob}"), minimum_snps)
     }
   }
   if (isTruthy(cond)) {
@@ -184,14 +185,14 @@ run_workflow = function(date, id, replicate_id, twofreqs, popFreq, refData, refs
         if (contrib_status == "major") {
           efm_table_major = data.frame(efm_results_major[[i]])  %>%
             filter(.data$Locus != "")
-          write.table(efm_table_major, glue("{write_path}/{id}/conditioned/unk_conditioned_on_{cond_on}_efm_output_conditioned.tsv"), col.names=T, sep="\t", row.names=F, quote=F)
+          write.table(efm_table_major, glue("{write_path}/{id}/conditioned/unk_conditioned_on_{cond_on}_{prob}_efm_output_conditioned.tsv"), col.names=T, sep="\t", row.names=F, quote=F)
         } else {
           efm_table_minor = data.frame(efm_results_minor[[i]])  %>%
             filter(.data$Locus != "")
-          write.table(efm_table_minor, glue("{write_path}/{id}/conditioned/unk_conditioned_on_{cond_on}_efm_output_conditioned.tsv"), col.names=T, sep="\t", row.names=F, quote=F)
+          write.table(efm_table_minor, glue("{write_path}/{id}/conditioned/unk_conditioned_on_{cond_on}_{prob}_efm_output_conditioned.tsv"), col.names=T, sep="\t", row.names=F, quote=F)
         }
       } else {
-        cond_filename = glue("{write_path}/{id}/conditioned/unk_conditioned_on_{cond_on}_efm_output_conditioned.tsv")
+        cond_filename = glue("{write_path}/{id}/conditioned/unk_conditioned_on_{cond_on}_{prob}_efm_output_conditioned.tsv")
         mix_ratios = read.table(glue("{write_path}/{id}/conditioned/unk_conditioned_on_{cond_on}_mixture_ratios.tsv"), header=T, sep="\t")
         contrib_status = ifelse(mean(mix_ratios$C1_Prob) > mean(mix_ratios$C2_Prob), "minor", "major")
         if (file.exists(cond_filename)) {
@@ -209,8 +210,8 @@ run_workflow = function(date, id, replicate_id, twofreqs, popFreq, refData, refs
         cond_report = create_gedmatchpro_report(write_path, get(glue("efm_table_{contrib_status}")), "C2", contrib_status, minimum_snps, A1_threshold, A2_threshold, gt_thresh, A1min, A1max, A2min, A2max, gtmin, gtmax, minor_threshold, filter_missing, positions)
         if (method == "Create GEDmatch PRO Report") {
           write.table(cond_report[[1]], glue("{write_path}/GEDMatchPROReports/{id}_{contrib_status}_contrib_conditioned_on_{cond_on}_{type}_GEDmatchPROReport.txt"), col.names=T, sep="\t", row.names=F, quote=F)
-          write.csv(cond_report[[2]], glue("{write_path}/GEDMatchPROReports/Metrics/{id}_{contrib_status}_contrib_conditioned_on_{cond_on}_{type}_GEDmatchPROReport_Metrics.csv"), row.names=F, quote=F)
-          png(glue("{write_path}/GEDMatchPROReports/Metrics/{id}_{contrib_status}_contrib_{type}_GEDmatchPROReport_Allele1_Probabilities_Density_Plot.png"))
+          write.csv(cond_report[[2]], glue("{write_path}/GEDMatchPROReports/Metrics/{id}_{contrib_status}_contrib_conditioned_on_{cond_on}_{type}_{prob}_GEDmatchPROReport_Metrics.csv"), row.names=F, quote=F)
+          png(glue("{write_path}/GEDMatchPROReports/Metrics/{id}_{contrib_status}_contrib_{type}_GEDmatchPROReport_{prob}_Density_Plot.png"))
           show(cond_report[[3]])
           dev.off()
         } else if (isTruthy(runancestry)) {
@@ -221,7 +222,7 @@ run_workflow = function(date, id, replicate_id, twofreqs, popFreq, refData, refs
         unk = ifelse(contrib_status == "major", major, minor)
         ref = format_ref(unk, refs)
         geno_correct_tables = suppressWarnings(process_efm_files(get(glue("efm_table_{contrib_status}")), "C2", ref, minimum_snps, A1min, A1max, A2min, A2max, gtmin, gtmax, metrics=TRUE, filter_missing))
-        write_tables(geno_correct_tables, glue("{write_path}/{id}/conditioned/{unk}"), minimum_snps)
+        write_tables(geno_correct_tables, glue("{write_path}/{id}/conditioned/{unk}_{prob}"), minimum_snps)
       }
       i = i + 2
     }

@@ -28,8 +28,7 @@
 #' @return list of two data frames, the GEDmatch PRO report and a data frame of metrics calculated for that report
 #' @export
 create_gedmatchpro_report = function(path, x, contrib, contrib_status, minimum_snps, A1, A2, gt, A1min, A1max, A2min, A2max, gtmin, gtmax, minor_threshold, filter_missing, pos) {
-  formatted_df = suppressWarnings(process_efm_files(x, contrib, NULL, minimum_snps, A1min, A1max, A2min, A2max, gtmin, gtmax, metrics=FALSE, filter_missing))
-  print(formatted_df)
+  formatted_df = suppressWarnings(process_efm_files(x, contrib, NULL, minimum_snps, A1min, A1max, A2min, A2max, gtmin, gtmax, gt, metrics=FALSE, filter_missing))
   gedmatch_metrics = gedmatch_metrics(formatted_df, A1, A2, gt, minimum_snps, path)
   report = filter_alleles(formatted_df, contrib_status, minimum_snps, A1, A2, gt, minor_threshold, filter_missing, pos)
   return(list(report, gedmatch_metrics[[1]], gedmatch_metrics[[2]]))

@@ -11,6 +11,7 @@ filter_alleles(
   minimum_snps,
   A1_threshold,
   A2_threshold,
+  gt,
   minor_threshold,
   filter_missing,
   pos

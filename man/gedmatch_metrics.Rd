@@ -4,7 +4,7 @@
 \alias{gedmatch_metrics}
 \title{Calculate various metrics on the inferred genotype dataset to assist user in evaluating the final dataset}
 \usage{
-gedmatch_metrics(report, A1_threshold, A2_threshold, min_num, path)
+gedmatch_metrics(report, A1_threshold, A2_threshold, gt, min_num, path)
 }
 \arguments{
 \item{report}{data frame of the inferred single source genotypes}

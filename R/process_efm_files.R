@@ -32,14 +32,15 @@
 #' @export
 
 
-process_efm_files = function(x, contrib, ref, minimum_snps, A1min, A1max, A2min, A2max, gtmin, gtmax, metrics=TRUE, filter_missing=FALSE) {
+process_efm_files = function(x, contrib, ref, minimum_snps, A1min, A1max, A2min, A2max, gtmin, gtmax, gt, metrics=TRUE, filter_missing=FALSE) {
   . = NULL
   C_df=x %>%
     filter(.data$Contr. == contrib)
   df_agg = aggregate(.~ Locus, data=C_df[,c(2:4)], FUN=function(x) paste(x, collapse=","))
-  if (isTruthy(gtmin)) {
+  print(head(df_agg))
+  if ((isTruthy(metrics) & isTruthy(gtmin)) | (!isTruthy(metrics) & isTruthy(gt))) {
     df_sep = df_agg %>%
-      separate(., .data$Genotype, c("Genotype.1","Genotype.2", "Genotype.3")) %>%
+      separate(., .data$Genotype, c("Genotype.1","Genotype.2", "Genotype.3"), sep=",") %>%
       separate(., .data$Probability, c("Probability.1", "Probability.2", "Probability.3"), sep=",", convert=TRUE) %>%
       mutate(Geno = case_when(
         Probability.1 == pmax(Probability.1, Probability.2, Probability.3) ~ Genotype.1,
