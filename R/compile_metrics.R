@@ -33,7 +33,7 @@ compile_metrics = function(x, ref, minimum_snps, A1min, A1max, A2min, A2max, gtm
     final_list_min = list()
     gt_seq = round(seq(gtmin, gtmax, 0.01), 2)
     for (j in gt_seq) {
-      message(paste0("Genotype Probability Threshold: ", t, "<br/>"))
+      message(paste0("Genotype Probability Threshold: ", j, "<br/>"))
       t = NULL
       new_row = calc_metrics(x, j, t, ref, minimum_snps, filter_missing)
       if (!is.null(new_row)) {

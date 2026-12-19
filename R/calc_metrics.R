@@ -71,7 +71,7 @@ calc_metrics = function(x, A1_thresh, A2_thresh, ref, minimum_snps, filter_missi
 
   n_correct = sum(merged_ref$geno == merged_ref$ref_geno, na.rm=T)
   n_het = sum(x_sort$het, na.rm=T)
-  if (!isTruthy(A2_thresh)) {
+  if (isTruthy(A2_thresh)) {
     snp_row = data.frame(A1_Cutoff=A1_thresh, A2_Cutoff=A2_thresh, Total_SNPs=n_snps_total, N_noref=n_noref, SNPs_Tested=n_snps_tested, N_Geno_Correct=n_correct, Genotype_Accuracy=n_correct/n_snps_tested, Heterozygosity = n_het/n_snps_total)
   } else {
     snp_row = data.frame(GT_Cutoff=A1_thresh, Total_SNPs=n_snps_total, N_noref=n_noref, SNPs_Tested=n_snps_tested, N_Geno_Correct=n_correct, Genotype_Accuracy=n_correct/n_snps_tested, Heterozygosity = n_het/n_snps_total)

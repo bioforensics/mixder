@@ -100,7 +100,7 @@ mixder = function() {
           uiOutput("method"),
           hr(),
           uiOutput("probability"),
-          conditionalPanel(condition = "input.method == 'Calculate Metrics' & input.probability == 'Individual Allele Probability'", uiOutput("selector")),
+          conditionalPanel(condition = "input.method == 'Calculate Metrics'", uiOutput("selector")),
           conditionalPanel(condition = "input.method == 'Calculate Metrics' & input.probability == 'Individual Allele Probability'", uiOutput("metrics_A1"), uiOutput("metrics_A2"), uiOutput("filter_missing")),
           conditionalPanel(condition = "input.method == 'Calculate Metrics' & input.probability == 'Genotype Probability'", uiOutput("metrics_gt")),
           conditionalPanel(condition = "input.method == 'Create GEDmatch PRO Report' & input.assay_choice == 'Kintelligence' & input.probability == 'Individual Allele Probability'", uiOutput("allele_thresh_md"), uiOutput("filter_missing")),

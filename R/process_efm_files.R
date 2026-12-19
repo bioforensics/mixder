@@ -37,7 +37,6 @@ process_efm_files = function(x, contrib, ref, minimum_snps, A1min, A1max, A2min,
   C_df=x %>%
     filter(.data$Contr. == contrib)
   df_agg = aggregate(.~ Locus, data=C_df[,c(2:4)], FUN=function(x) paste(x, collapse=","))
-  print(head(df_agg))
   if ((isTruthy(metrics) & isTruthy(gtmin)) | (!isTruthy(metrics) & isTruthy(gt))) {
     df_sep = df_agg %>%
       separate(., .data$Genotype, c("Genotype.1","Genotype.2", "Genotype.3"), sep=",") %>%
