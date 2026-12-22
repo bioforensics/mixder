@@ -981,7 +981,7 @@ server = function(input, output, session) {
           gt_min = input$gt_threshmin_metrics
           gt_max = input$gt_threshmax_metrics
         } else {
-          A1_mix = input$A1_threshmin_metrics
+          A1_min = input$A1_threshmin_metrics
           A1_max = input$A1_threshmax_metrics
           A2_min = input$A2_threshmin_metrics
           A2_max = input$A2_threshmax_metrics
